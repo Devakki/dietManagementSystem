@@ -132,8 +132,8 @@ class CreateDietPlan extends Page
                                 Forms\Components\Textarea::make('recipe_description')
                                     ->label('Recipe Description')
                                     ->rows(2)
-                                    ->disabled()
-                                    ->dehydrated(false)
+                                    ->placeholder('Edit the recipe description as needed...')
+                                    ->helperText('You can modify this description for this specific diet plan')
                                     ->columnSpanFull(),
 
                                 Forms\Components\Repeater::make('alternates')
@@ -283,7 +283,9 @@ class CreateDietPlan extends Page
                 $dietPlan->recipes()->attach($meal['recipe_id'], [
                     'meal_category_id' => $meal['meal_category_id'],
                     'sort_order' => $sortOrder,
+                    'is_alternate' => false,
                     'notes' => $meal['notes'] ?? null,
+                    'custom_description' => $meal['recipe_description'] ?? null,
                 ]);
 
                 // Attach alternate recipes
@@ -293,7 +295,9 @@ class CreateDietPlan extends Page
                             $dietPlan->recipes()->attach($alternate['alternate_recipe_id'], [
                                 'meal_category_id' => $meal['meal_category_id'],
                                 'sort_order' => $sortOrder,
+                                'is_alternate' => true,
                                 'notes' => 'Alternate option',
+                                'custom_description' => null,
                             ]);
                         }
                     }

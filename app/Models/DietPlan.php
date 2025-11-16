@@ -42,7 +42,7 @@ class DietPlan extends Model
     public function recipes(): BelongsToMany
     {
         return $this->belongsToMany(Recipe::class, 'diet_plan_recipe')
-            ->withPivot('meal_category_id', 'sort_order', 'notes')
+            ->withPivot('meal_category_id', 'sort_order', 'is_alternate', 'notes', 'custom_description')
             ->withTimestamps()
             ->orderBy('diet_plan_recipe.sort_order');
     }
@@ -64,9 +64,11 @@ class DietPlan extends Model
         });
     }
 
-    // Calculate total calories from all recipes
+    // Calculate total calories from all recipes (excluding alternates)
     public function calculateTotalCalories(): int
     {
-        return $this->recipes()->sum('calories') ?? 0;
+        return $this->recipes()
+            ->wherePivot('is_alternate', false)
+            ->sum('calories') ?? 0;
     }
 }

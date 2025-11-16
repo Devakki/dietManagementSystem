@@ -7,6 +7,7 @@ use Filament\Resources\Pages\ManageRelatedRecords;
 use Filament\Forms;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Actions;
 
 class ManagePayments extends ManageRelatedRecords
 {
@@ -156,5 +157,16 @@ class ManagePayments extends ManageRelatedRecords
     public static function getNavigationLabel(): string
     {
         return 'Payments';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\Action::make('back_to_dashboard')
+                ->label('Back to Dashboard')
+                ->icon('heroicon-o-arrow-left')
+                ->color('gray')
+                ->url(fn () => PatientResource::getUrl('view', ['record' => $this->getOwnerRecord()])),
+        ];
     }
 }

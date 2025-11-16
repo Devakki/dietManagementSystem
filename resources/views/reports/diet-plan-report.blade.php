@@ -372,10 +372,110 @@
         </div>
     </div>
 
+    <!-- Weight Progress Chart -->
+    @php
+        $weightHistory = $patient->meetings()
+            ->orderBy('meeting_date', 'asc')
+            ->get()
+            ->map(function($meeting) {
+                return [
+                    'date' => $meeting->meeting_date->format('M d, Y'),
+                    'weight' => $meeting->weight
+                ];
+            });
+
+        $dates = $weightHistory->pluck('date')->toJson();
+        $weights = $weightHistory->pluck('weight')->toJson();
+
+        $initialWeight = $patient->weight;
+        $latestWeight = $weightHistory->last()['weight'] ?? $patient->weight;
+        $weightChange = $initialWeight - $latestWeight;
+        $weightChangePercent = $initialWeight > 0 ? (($weightChange / $initialWeight) * 100) : 0;
+    @endphp
+
+    @if($weightHistory->count() > 0)
+    <div style="background-color: white; padding: 20px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #e2e8f0; page-break-inside: avoid;">
+        <h2 style="font-size: 16px; color: #2d3748; margin-bottom: 15px; font-weight: bold; text-align: center;">Weight Progress Tracker</h2>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; text-align: center;">
+            <div style="background-color: #f7fafc; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #718096; margin-bottom: 4px;">Initial Weight</div>
+                <div style="font-size: 20px; font-weight: bold; color: #2d3748;">{{ number_format($initialWeight, 1) }} kg</div>
+            </div>
+            <div style="background-color: #f7fafc; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #718096; margin-bottom: 4px;">Current Weight</div>
+                <div style="font-size: 20px; font-weight: bold; color: #2d3748;">{{ number_format($latestWeight, 1) }} kg</div>
+            </div>
+            <div style="background-color: {{ $weightChange > 0 ? '#d4edda' : '#f8d7da' }}; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #718096; margin-bottom: 4px;">Weight Change</div>
+                <div style="font-size: 20px; font-weight: bold; color: {{ $weightChange > 0 ? '#155724' : '#721c24' }};">
+                    {{ $weightChange > 0 ? '-' : '+' }}{{ number_format(abs($weightChange), 1) }} kg
+                    <span style="font-size: 12px;">({{ number_format(abs($weightChangePercent), 1) }}%)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weight Progress Table -->
+        <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+            <thead>
+                <tr style="background-color: #4a5568; color: white;">
+                    <th style="padding: 8px; text-align: left; border: 1px solid #cbd5e0;">Visit Date</th>
+                    <th style="padding: 8px; text-align: center; border: 1px solid #cbd5e0;">Weight (kg)</th>
+                    <th style="padding: 8px; text-align: right; border: 1px solid #cbd5e0;">Change</th>
+                    <th style="padding: 8px; text-align: left; border: 1px solid #cbd5e0;">Progress Bar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @php
+                    $previousWeight = null;
+                @endphp
+                @foreach($weightHistory as $index => $entry)
+                <tr style="background-color: {{ $index % 2 == 0 ? '#f7fafc' : 'white' }};">
+                    <td style="padding: 8px; border: 1px solid #e2e8f0;">{{ $entry['date'] }}</td>
+                    <td style="padding: 8px; text-align: center; border: 1px solid #e2e8f0; font-weight: bold;">{{ number_format($entry['weight'], 1) }} kg</td>
+                    <td style="padding: 8px; text-align: right; border: 1px solid #e2e8f0;">
+                        @if($previousWeight !== null)
+                            @php
+                                $change = $previousWeight - $entry['weight'];
+                            @endphp
+                            <span style="color: {{ $change > 0 ? '#155724' : ($change < 0 ? '#721c24' : '#666') }}; font-weight: bold;">
+                                {{ $change > 0 ? '-' : ($change < 0 ? '+' : '') }}{{ number_format(abs($change), 1) }} kg
+                            </span>
+                        @else
+                            <span style="color: #666;">Initial</span>
+                        @endif
+                    </td>
+                    <td style="padding: 8px; border: 1px solid #e2e8f0;">
+                        @if($previousWeight !== null)
+                            @php
+                                $change = $previousWeight - $entry['weight'];
+                                $barWidth = min(100, abs($change) * 30);
+                            @endphp
+                            <div style="width: 100%; background-color: #e2e8f0; height: 18px; border-radius: 4px; overflow: hidden;">
+                                <div style="width: {{ $barWidth }}%; height: 100%; background-color: {{ $change > 0 ? '#48bb78' : '#f56565' }};"></div>
+                            </div>
+                        @endif
+                    </td>
+                </tr>
+                @php
+                    $previousWeight = $entry['weight'];
+                @endphp
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    @endif
+
     <!-- Calorie Summary -->
     <div class="calorie-summary">
         <h3>Daily Calorie Target</h3>
         <div class="calorie-number">{{ number_format($dietPlan->total_calories) }} kcal</div>
+    </div>
+
+    <!-- Calorie Distribution Chart -->
+    <div style="background-color: white; padding: 20px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #e2e8f0;">
+        <h2 style="font-size: 16px; color: #2d3748; margin-bottom: 15px; font-weight: bold; text-align: center;">Calorie Distribution by Meal Category</h2>
+        <canvas id="calorieChart" style="max-height: 300px;"></canvas>
     </div>
 
     <!-- Meal Plan by Category -->
@@ -386,9 +486,14 @@
         </div>
         <div class="recipes-container">
             @foreach($recipes as $recipe)
-            <div class="recipe-card">
+            <div class="recipe-card" style="{{ $recipe->pivot->is_alternate ? 'border-left: 4px solid #f59e0b; background-color: #fffbeb;' : '' }}">
                 <div class="recipe-header">
-                    <div class="recipe-name">{{ $recipe->name }}</div>
+                    <div class="recipe-name">
+                        @if($recipe->pivot->is_alternate)
+                            <span style="background-color: #f59e0b; color: white; font-size: 10px; padding: 2px 6px; border-radius: 3px; margin-right: 5px;">ALTERNATE</span>
+                        @endif
+                        {{ $recipe->name }}
+                    </div>
                     <div class="recipe-calories">{{ $recipe->calories }} kcal</div>
                 </div>
 
@@ -433,9 +538,9 @@
                     @endif
                 </div>
 
-                @if($recipe->description)
+                @if($recipe->pivot->custom_description ?? $recipe->description)
                 <div class="recipe-description">
-                    {{ $recipe->description }}
+                    {{ $recipe->pivot->custom_description ?? $recipe->description }}
                 </div>
                 @endif
 
@@ -478,5 +583,88 @@
         <div class="footer-info">Please follow the instructions carefully and consult with your dietitian for any modifications</div>
         <div class="footer-info">Generated on {{ now()->format('F d, Y') }} | Diet Management System</div>
     </div>
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        @php
+            // Calculate calories by category for the chart
+            $chartData = [];
+            $chartLabels = [];
+            $chartColors = [
+                'rgba(255, 99, 132, 0.8)',
+                'rgba(54, 162, 235, 0.8)',
+                'rgba(255, 206, 86, 0.8)',
+                'rgba(75, 192, 192, 0.8)',
+                'rgba(153, 102, 255, 0.8)',
+                'rgba(255, 159, 64, 0.8)',
+                'rgba(199, 199, 199, 0.8)',
+                'rgba(83, 102, 255, 0.8)',
+            ];
+            $colorIndex = 0;
+            $backgroundColors = [];
+
+            foreach($recipesByCategory as $categoryName => $recipes) {
+                $totalCalories = $recipes->sum('calories');
+                $chartLabels[] = $categoryName;
+                $chartData[] = $totalCalories;
+                $backgroundColors[] = $chartColors[$colorIndex % count($chartColors)];
+                $colorIndex++;
+            }
+        @endphp
+
+        // Chart data
+        const chartData = {
+            labels: {!! json_encode($chartLabels) !!},
+            datasets: [{
+                label: 'Calories (kcal)',
+                data: {!! json_encode($chartData) !!},
+                backgroundColor: {!! json_encode($backgroundColors) !!},
+                borderColor: 'rgba(255, 255, 255, 1)',
+                borderWidth: 2
+            }]
+        };
+
+        // Chart configuration
+        const config = {
+            type: 'bar',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y + ' kcal';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value + ' kcal';
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        // Render chart when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Calorie Chart
+            const ctx = document.getElementById('calorieChart');
+            if (ctx) {
+                new Chart(ctx, config);
+            }
+        });
+    </script>
 </body>
 </html>

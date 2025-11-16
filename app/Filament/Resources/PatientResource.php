@@ -254,6 +254,7 @@ class PatientResource extends Resource
             'visits' => Pages\ManageVisits::route('/{record}/visits'),
             'diet-plans' => Pages\ManageDietPlans::route('/{record}/diet-plans'),
             'create-diet-plan' => Pages\CreateDietPlan::route('/{record}/diet-plans/create'),
+            'edit-diet-plan' => Pages\EditDietPlan::route('/{record}/diet-plans/{dietPlanId}/edit'),
         ];
     }
 }

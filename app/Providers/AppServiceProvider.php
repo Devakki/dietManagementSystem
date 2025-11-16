@@ -11,7 +11,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Set custom public path
+        $this->app->bind('path.public', function() {
+            return '/home/diet.larkinfoway.com/public_html';
+        });
     }
 
     /**

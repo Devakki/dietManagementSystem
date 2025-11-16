@@ -8,6 +8,7 @@ use Filament\Forms;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Filament\Actions;
 
 class ManageVisits extends ManageRelatedRecords
 {
@@ -412,5 +413,16 @@ class ManageVisits extends ManageRelatedRecords
     public static function getNavigationLabel(): string
     {
         return 'Visits';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\Action::make('back_to_dashboard')
+                ->label('Back to Dashboard')
+                ->icon('heroicon-o-arrow-left')
+                ->color('gray')
+                ->url(fn () => PatientResource::getUrl('view', ['record' => $this->getOwnerRecord()])),
+        ];
     }
 }

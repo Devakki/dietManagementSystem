@@ -14,6 +14,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Blade;
+use Filament\Actions;
 
 class ManageDietPlans extends ManageRelatedRecords
 {
@@ -165,29 +166,7 @@ class ManageDietPlans extends ManageRelatedRecords
                     ->falseLabel('Inactive only'),
             ])
             ->headerActions([
-                Tables\Actions\CreateAction::make()
-                    ->label('Create Diet Plan')
-                    ->after(function (DietPlan $record, array $data) {
-                        // Attach recipes with their meal categories
-                        $mealCategories = MealCategory::where('is_active', true)->get();
-                        $sortOrder = 0;
-
-                        foreach ($mealCategories as $category) {
-                            $fieldName = "recipes_{$category->id}";
-                            if (!empty($data[$fieldName])) {
-                                foreach ($data[$fieldName] as $recipeId) {
-                                    $record->recipes()->attach($recipeId, [
-                                        'meal_category_id' => $category->id,
-                                        'sort_order' => $sortOrder++,
-                                    ]);
-                                }
-                            }
-                        }
-
-                        // Calculate and update total calories
-                        $totalCalories = $record->calculateTotalCalories();
-                        $record->update(['total_calories' => $totalCalories]);
-                    }),
+                // Diet plans can only be created from Manage Visits page
             ])
             ->actions([
                 Tables\Actions\Action::make('download_pdf')
@@ -206,7 +185,22 @@ class ManageDietPlans extends ManageRelatedRecords
                     ->openUrlInNewTab(),
 
                 Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make()
+
+                Tables\Actions\Action::make('edit')
+                    ->label('Edit')
+                    ->icon('heroicon-o-pencil')
+                    ->color('warning')
+                    ->url(fn (DietPlan $record): string =>
+                        PatientResource::getUrl('edit-diet-plan', [
+                            'record' => $this->getOwnerRecord()->id,
+                            'dietPlanId' => $record->id
+                        ])
+                    ),
+
+                Tables\Actions\EditAction::make('quick_edit')
+                    ->label('Quick Edit')
+                    ->modalHeading('Quick Edit Diet Plan')
+                    ->icon('heroicon-o-pencil-square')
                     ->mutateFormDataUsing(function (DietPlan $record, array $data): array {
                         // Pre-fill recipe selections by meal category
                         $recipesByCategory = $record->recipes()
@@ -286,5 +280,16 @@ class ManageDietPlans extends ManageRelatedRecords
         return response()->streamDownload(function () use ($pdf) {
             echo $pdf->output();
         }, $filename);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\Action::make('back_to_dashboard')
+                ->label('Back to Dashboard')
+                ->icon('heroicon-o-arrow-left')
+                ->color('gray')
+                ->url(fn () => PatientResource::getUrl('view', ['record' => $this->getOwnerRecord()])),
+        ];
     }
 }
