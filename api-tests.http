@@ -1,0 +1,243 @@
+### Patient App API Testing
+### Base URL
+@baseUrl = https://zalakvaghasia.com/api/v1
+# For local testing use: http://localhost:8000/api/v1
+
+### Variables (will be set after login)
+@token = your-token-here
+@patientId = 1
+
+###############################################
+### 1. AUTHENTICATION
+###############################################
+
+### Login (Get Token)
+# @name login
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "mobile_number": "1234567890",
+  "password": "password123",
+  "device_name": "VS Code Testing"
+}
+
+### Get Authenticated Patient Info
+GET {{baseUrl}}/me
+Authorization: Bearer {{token}}
+
+### Logout
+POST {{baseUrl}}/logout
+Authorization: Bearer {{token}}
+
+###############################################
+### 2. PATIENT PROFILE
+###############################################
+
+### Get Patient Profile
+GET {{baseUrl}}/profile
+Authorization: Bearer {{token}}
+
+### Update Patient Profile
+PUT {{baseUrl}}/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Updated Name",
+  "weight": 75.5,
+  "height": 170.0,
+  "mobile_number": "1234567890"
+}
+
+### Get Progress Data (Weight/Height History)
+GET {{baseUrl}}/progress
+Authorization: Bearer {{token}}
+
+###############################################
+### 3. DIET PLANS
+###############################################
+
+### Get All Diet Plans
+GET {{baseUrl}}/diet-plans
+Authorization: Bearer {{token}}
+
+### Get All Diet Plans (Active Only)
+GET {{baseUrl}}/diet-plans?active=1
+Authorization: Bearer {{token}}
+
+### Get Active Diet Plan
+GET {{baseUrl}}/diet-plans/active
+Authorization: Bearer {{token}}
+
+### Get Specific Diet Plan
+GET {{baseUrl}}/diet-plans/1
+Authorization: Bearer {{token}}
+
+###############################################
+### 4. MEETINGS
+###############################################
+
+### Get All Meetings
+GET {{baseUrl}}/meetings
+Authorization: Bearer {{token}}
+
+### Get Meetings by Status
+GET {{baseUrl}}/meetings?status=scheduled
+Authorization: Bearer {{token}}
+
+### Get Upcoming Meetings
+GET {{baseUrl}}/meetings/upcoming
+Authorization: Bearer {{token}}
+
+### Get Specific Meeting
+GET {{baseUrl}}/meetings/1
+Authorization: Bearer {{token}}
+
+###############################################
+### 5. PAYMENTS
+###############################################
+
+### Get All Payments
+GET {{baseUrl}}/payments
+Authorization: Bearer {{token}}
+
+### Get Specific Payment
+GET {{baseUrl}}/payments/1
+Authorization: Bearer {{token}}
+
+###############################################
+### 6. EXERCISE LOGS
+###############################################
+
+### Get All Exercise Logs
+GET {{baseUrl}}/exercise-logs
+Authorization: Bearer {{token}}
+
+### Get Exercise Logs for Specific Date
+GET {{baseUrl}}/exercise-logs?date=2026-04-24
+Authorization: Bearer {{token}}
+
+### Create Exercise Log
+POST {{baseUrl}}/exercise-logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "exercise_type": "Walking",
+  "duration_minutes": 30,
+  "calories_burned": 150,
+  "exercise_date": "2026-04-24",
+  "exercise_time": "07:30",
+  "notes": "Morning walk in the park"
+}
+
+### Get Specific Exercise Log
+GET {{baseUrl}}/exercise-logs/1
+Authorization: Bearer {{token}}
+
+### Update Exercise Log
+PUT {{baseUrl}}/exercise-logs/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "exercise_type": "Jogging",
+  "duration_minutes": 45,
+  "calories_burned": 250,
+  "exercise_date": "2026-04-24",
+  "exercise_time": "07:30",
+  "notes": "Morning jog - increased intensity"
+}
+
+### Delete Exercise Log
+DELETE {{baseUrl}}/exercise-logs/1
+Authorization: Bearer {{token}}
+
+###############################################
+### 7. PATIENT QUERIES (Ask Doctor)
+###############################################
+
+### Get All Queries
+GET {{baseUrl}}/queries
+Authorization: Bearer {{token}}
+
+### Submit New Query
+POST {{baseUrl}}/queries
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "subject": "Question about diet plan",
+  "message": "Can I substitute rice with quinoa in my lunch? I'm allergic to rice."
+}
+
+### Get Specific Query
+GET {{baseUrl}}/queries/1
+Authorization: Bearer {{token}}
+
+###############################################
+### TESTING WORKFLOW
+###############################################
+
+### Step 1: Login first to get token
+# Click "Send Request" on the Login request above
+# Copy the token from the response
+
+### Step 2: Replace @token variable
+# Update the @token variable at the top with your actual token
+# Example: @token = 1|abc123xyz...
+
+### Step 3: Test other endpoints
+# Now you can test any endpoint below
+# The token will be automatically included in headers
+
+###############################################
+### EXAMPLE: Complete User Flow
+###############################################
+
+### 1. Login
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "mobile_number": "1234567890",
+  "password": "password123",
+  "device_name": "VS Code Testing"
+}
+
+### 2. Get My Profile
+GET {{baseUrl}}/profile
+Authorization: Bearer {{token}}
+
+### 3. Get Active Diet Plan
+GET {{baseUrl}}/diet-plans/active
+Authorization: Bearer {{token}}
+
+### 4. Get Upcoming Meetings
+GET {{baseUrl}}/meetings/upcoming
+Authorization: Bearer {{token}}
+
+### 5. Log Today's Exercise
+POST {{baseUrl}}/exercise-logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "exercise_type": "Yoga",
+  "duration_minutes": 60,
+  "calories_burned": 200,
+  "exercise_date": "2026-04-24",
+  "exercise_time": "06:00",
+  "notes": "Morning yoga session"
+}
+
+### 6. Ask Doctor a Question
+POST {{baseUrl}}/queries
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "subject": "Feeling dizzy after exercise",
+  "message": "I've been feeling a bit dizzy after my morning workouts. Is this normal? Should I adjust my diet?"
+}
